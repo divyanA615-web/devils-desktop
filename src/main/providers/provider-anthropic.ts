@@ -1,7 +1,21 @@
 import type { ProviderResponse } from "./provider-types.js";
-import { FREE_PROVIDERS } from "../../shared/config.js";
-import { getConfig } from "../config.js";
-import { classifyError, updateProviderHealth } from "./provider-types.js";
+import { classifyError } from "./provider-types.js";
+
+interface ChatMsg {
+  role?: string;
+  text?: string;
+  toolId?: string;
+  content?: string;
+  toolCalls?: Array<{ id: string; name: string; args?: Record<string, unknown> }>;
+}
+
+interface AnthropicBlock {
+  type?: string;
+  text?: string;
+  id?: string;
+  name?: string;
+  input?: Record<string, unknown>;
+}
 
 export async function callAnthropic(
   messages: unknown[],
@@ -12,46 +26,46 @@ export async function callAnthropic(
   systemPrompt: string
 ): Promise<ProviderResponse> {
   const anthMessages: unknown[] = [];
-  for (const m of messages) {
-    if (m && typeof m === "object" && "role" in m) {
-      if (m.role === "user") {
-        anthMessages.push({ role: "user", content: "text" in m ? m.text : "" });
-      } else if (m.role === "assistant") {
-        if ("toolCalls" in m && Array.isArray(m.toolCalls) && m.toolCalls.length) {
-          const blocks = [];
-          if ("text" in m && m.text) blocks.push({ type: "text", text: m.text });
-          for (const t of m.toolCalls) {
-            blocks.push({ type: "tool_use", id: t.id, name: t.name, input: t.args || {} });
-          }
-          anthMessages.push({ role: "assistant", content: blocks });
-        } else if ("text" in m && m.text) {
-          anthMessages.push({ role: "assistant", content: m.text });
+  for (const raw of messages) {
+    const m = raw as ChatMsg;
+    if (!m || typeof m !== "object") continue;
+    if (m.role === "user") {
+      anthMessages.push({ role: "user", content: m.text || "" });
+    } else if (m.role === "assistant") {
+      if (Array.isArray(m.toolCalls) && m.toolCalls.length) {
+        const blocks: Array<Record<string, unknown>> = [];
+        if (m.text) blocks.push({ type: "text", text: m.text });
+        for (const t of m.toolCalls) {
+          blocks.push({ type: "tool_use", id: t.id, name: t.name, input: t.args || {} });
         }
-      } else if (m.role === "tool") {
-        const last = anthMessages[anthMessages.length - 1];
-        const block = { type: "tool_result", tool_use_id: "toolId" in m ? m.toolId : "", content: "content" in m ? m.content : "" };
-        if (last && typeof last === "object" && "role" in last && last.role === "user" && Array.isArray(last.content)) {
-          (last.content as unknown[]).push(block);
-        } else {
-          anthMessages.push({ role: "user", content: [block] });
-        }
+        anthMessages.push({ role: "assistant", content: blocks });
+      } else if (m.text) {
+        anthMessages.push({ role: "assistant", content: m.text });
+      }
+    } else if (m.role === "tool") {
+      const last = anthMessages[anthMessages.length - 1] as { role?: string; content?: unknown } | undefined;
+      const block = { type: "tool_result", tool_use_id: m.toolId || "", content: m.content || "" };
+      if (last && last.role === "user" && Array.isArray(last.content)) {
+        (last.content as unknown[]).push(block);
+      } else {
+        anthMessages.push({ role: "user", content: [block] });
       }
     }
   }
-  const body = {
+  const body: Record<string, unknown> = {
     model,
     max_tokens: 4096,
     system: systemPrompt,
     messages: anthMessages,
   };
   if (tools.length) {
-    (body as Record<string, unknown>).tools = tools.map((t) => ({
-      name: "name" in t ? t.name : "",
-      description: "description" in t ? t.description : "",
-      input_schema: "schema" in t ? t.schema : { type: "object" },
+    body.tools = (tools as Array<Record<string, unknown>>).map((t) => ({
+      name: typeof t.name === "string" ? t.name : "",
+      description: typeof t.description === "string" ? t.description : "",
+      input_schema: t.schema || { type: "object" },
     }));
   }
-  const res = await fetch(baseUrl + "/v1/messages", {
+  const res = await fetch(baseUrl.replace(/\/+$/, "") + "/v1/messages", {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -60,16 +74,16 @@ export async function callAnthropic(
     },
     body: JSON.stringify(body),
   });
-  const data = await res.json();
   if (!res.ok) {
     throw classifyError(res, "anthropic");
   }
+  const data = (await res.json()) as { content?: AnthropicBlock[] };
   const toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> = [];
   let text = "";
   for (const block of data.content || []) {
-    if (block.type === "text") text += block.text;
-    if (block.type === "tool_use") {
-      toolCalls.push({ id: block.id, name: block.name, args: block.input });
+    if (block.type === "text" && typeof block.text === "string") text += block.text;
+    if (block.type === "tool_use" && typeof block.id === "string" && typeof block.name === "string") {
+      toolCalls.push({ id: block.id, name: block.name, args: block.input || {} });
     }
   }
   return { text, toolCalls };

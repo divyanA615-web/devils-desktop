@@ -1,0 +1,112 @@
+/*
+ * Devil's Desktop — Midnight Violet design tokens
+ * Transcribed from devil_s_desktop_ui_overhaul/devil_s_desktop_design_system.md
+ * Light values live on :root; dark values live on html.dark (default polarity).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Brand + semantic */
+  --accent: #8B5CF6;
+  --accent-strong: #7C3AED;
+  --ok: #34D399;
+  --warn: #FBBF24;
+  --danger: #F87171;
+
+  /* Light palette */
+  --background: #FAF8FF;
+  --on-background: #1D1A23;
+  --surface: #FFFFFF;
+  --on-surface: #1D1A23;
+  --surface-container: #F3EBF8;
+  --on-surface-container: #1D1A23;
+  --surface-container-high: #EDE5F3;
+  --on-surface-variant: #494454;
+  --primary: #6B38D4;
+  --on-primary: #FFFFFF;
+  --primary-container: #E9DDFF;
+  --on-primary-container: #23005C;
+  --outline: #7B7486;
+  --outline-variant: #CBC3D7;
+  --danger-container: #FFDAD6;
+  --on-danger-container: #93000A;
+  --warn-container: #FEF3C7;
+  --on-warn-container: #78350F;
+  --ok-container: #D1FAE5;
+  --on-ok-container: #065F46;
+
+  /* Derived surfaces (never decoration: scrims, hover tints) */
+  --accent-60: rgba(139, 92, 246, 0.6);
+  --accent-30: rgba(139, 92, 246, 0.3);
+  --accent-12: rgba(139, 92, 246, 0.12);
+  --scrim: rgba(24, 18, 38, 0.48);
+  --hover-tint: rgba(29, 26, 35, 0.05);
+  --shadow-card: 0px 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0px 16px 48px rgba(0, 0, 0, 0.24);
+  --selection: rgba(139, 92, 246, 0.3);
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Spacing — strict 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Typography */
+  --font-headline: "Red Hat Display", "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Motion */
+  --dur-state: 120ms;
+  --ease-state: ease;
+  --dur-enter: 180ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Shell metrics */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 60px;
+  --header-height: 48px;
+  --content-max: 780px;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Dark palette — Midnight Violet */
+  --background: #0B0812;
+  --on-background: #ECEAF6;
+  --surface: #130C20;
+  --on-surface: #ECEAF6;
+  --surface-container: #1A1129;
+  --on-surface-container: #ECEAF6;
+  --surface-container-high: #1E1530;
+  --on-surface-variant: #9A92B3;
+  --primary: #7C3AED;
+  --on-primary: #FFFFFF;
+  --primary-container: #2A1B4E;
+  --on-primary-container: #E9DDFF;
+  --outline: #4A3869;
+  --outline-variant: #33254A;
+  --danger-container: #3B1520;
+  --on-danger-container: #FCA5A5;
+  --warn-container: #36270B;
+  --on-warn-container: #FDE68A;
+  --ok-container: #0D3326;
+  --on-ok-container: #6EE7B7;
+
+  --scrim: rgba(5, 3, 10, 0.64);
+  --hover-tint: rgba(236, 234, 246, 0.06);
+  --shadow-card: 0px 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0px 16px 48px rgba(0, 0, 0, 0.5);
+}

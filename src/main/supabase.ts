@@ -132,7 +132,7 @@ export async function authVerifyOtp(email: string, code: string): Promise<{ sign
   const session = data && data.session;
   return {
     signedIn: !!(session && session.user),
-    email: session && session.user ? session.user.email : null,
+    email: session && session.user ? session.user.email || null : null,
   };
 }
 

@@ -15,16 +15,25 @@ function createWindow(): void {
     height: 800,
     backgroundColor: "#1a0d10",
     webPreferences: {
-      preload: path.join(__dirname, "../preload/index.js"),
+      preload: path.join(__dirname, "../preload/index.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
   setWindow(win);
 
-  // In development, load from Vite dev server
-  if (process.env.NODE_ENV === "development" || process.argv.includes("--dev")) {
-    win.loadURL("http://localhost:5173");
+  win.webContents.on("preload-error", (_event, preloadPath, error) => {
+    console.error(`Failed to load preload script ${preloadPath}:`, error);
+  });
+
+  // In development, load from Vite dev server. VITE_DEV_SERVER_URL is set by vite-plugin-electron.
+  const devServerUrl =
+    process.env.VITE_DEV_SERVER_URL ??
+    (process.env.NODE_ENV === "development" || process.argv.includes("--dev")
+      ? "http://localhost:5173"
+      : null);
+  if (devServerUrl) {
+    win.loadURL(devServerUrl);
     win.webContents.openDevTools();
   } else {
     win.loadFile(path.join(__dirname, "../renderer/index.html"));

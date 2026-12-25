@@ -1,6 +1,66 @@
 import type { ProviderResponse } from "./provider-types.js";
-import { getConfig } from "../config.js";
-import { classifyError, updateProviderHealth } from "./provider-types.js";
+import { classifyError } from "./provider-types.js";
+
+interface ChatMsg {
+  role?: string;
+  text?: string;
+  toolId?: string;
+  content?: string;
+}
+
+interface OpenAIToolCall {
+  id?: string;
+  index?: number;
+  function?: { name?: string; arguments?: string };
+}
+
+interface OpenAIResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+      tool_calls?: OpenAIToolCall[];
+    };
+  }>;
+}
+
+function buildMessages(messages: unknown[], systemPrompt: string): unknown[] {
+  const oaMessages: unknown[] = [];
+  if (systemPrompt) oaMessages.push({ role: "system", content: systemPrompt });
+  for (const raw of messages) {
+    const m = raw as ChatMsg;
+    if (!m || typeof m !== "object") continue;
+    if (m.role === "user" || m.role === "assistant") {
+      oaMessages.push({ role: m.role, content: m.text || "" });
+    } else if (m.role === "tool") {
+      oaMessages.push({ role: "tool", tool_call_id: m.toolId || "", content: m.content || "" });
+    }
+  }
+  return oaMessages;
+}
+
+function buildTools(tools: unknown[]): unknown[] {
+  return (tools as Array<Record<string, unknown>>).map((t) => ({
+    type: "function",
+    function: {
+      name: typeof t.name === "string" ? t.name : "",
+      description: typeof t.description === "string" ? t.description : "",
+      parameters: t.schema || { type: "object" },
+    },
+  }));
+}
+
+function parseArgs(raw: unknown): Record<string, unknown> {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
+  if (typeof raw === "string" && raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
 
 export async function callOpenAI(
   messages: unknown[],
@@ -10,54 +70,34 @@ export async function callOpenAI(
   model: string,
   systemPrompt: string
 ): Promise<ProviderResponse> {
-  const oaMessages: unknown[] = [];
-  if (systemPrompt) oaMessages.push({ role: "system", content: systemPrompt });
-  for (const m of messages) {
-    if (m && typeof m === "object" && "role" in m) {
-      if (m.role === "user" || m.role === "assistant") {
-        oaMessages.push({ role: m.role, content: "text" in m ? m.text : "" });
-      } else if (m.role === "tool") {
-        oaMessages.push({ role: "tool", tool_call_id: "toolId" in m ? m.toolId : "", content: "content" in m ? m.content : "" });
-      }
-    }
-  }
-  const body = {
+  const body: Record<string, unknown> = {
     model,
-    messages: oaMessages,
+    messages: buildMessages(messages, systemPrompt),
     temperature: 0.7,
     stream: false,
   };
-  if (tools.length) {
-    (body as Record<string, unknown>).tools = tools.map((t) => ({
-      type: "function",
-      function: { name: "name" in t ? t.name : "", description: "description" in t ? t.description : "", parameters: "schema" in t ? t.schema : { type: "object" } },
-    }));
-  }
+  if (tools.length) body.tools = buildTools(tools);
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (apiKey) {
-    headers["authorization"] = "Bearer " + apiKey;
-  }
-  const res = await fetch(baseUrl + "/chat/completions", {
+  if (apiKey) headers["authorization"] = "Bearer " + apiKey;
+  const res = await fetch(baseUrl.replace(/\/+$/, "") + "/chat/completions", {
     method: "POST",
     headers,
     body: JSON.stringify(body),
   });
-  const data = await res.json();
   if (!res.ok) {
     throw classifyError(res, "openai");
   }
+  const data = (await res.json()) as OpenAIResponse;
   const msg = data.choices && data.choices[0] && data.choices[0].message;
   const toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> = [];
-  for (const tc of (msg && msg.tool_calls) || []) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.function.arguments || "{}");
-    } catch {
-      args = {};
-    }
-    toolCalls.push({ id: tc.id, name: tc.function.name, args });
+  for (const tc of msg?.tool_calls || []) {
+    toolCalls.push({
+      id: tc.id || "tc_" + Math.random().toString(36).slice(2),
+      name: tc.function?.name || "",
+      args: parseArgs(tc.function?.arguments),
+    });
   }
-  return { text: (msg && msg.content) || "", toolCalls };
+  return { text: msg?.content || "", toolCalls };
 }
 
 export async function callOpenAIStream(
@@ -69,46 +109,25 @@ export async function callOpenAIStream(
   systemPrompt: string,
   onChunk: (chunk: string) => void
 ): Promise<{ text: string; toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> }> {
-  const oaMessages: unknown[] = [];
-  if (systemPrompt) oaMessages.push({ role: "system", content: systemPrompt });
-  for (const m of messages) {
-    if (m && typeof m === "object" && "role" in m) {
-      if (m.role === "user" || m.role === "assistant") {
-        oaMessages.push({ role: m.role, content: "text" in m ? m.text : "" });
-      } else if (m.role === "tool") {
-        oaMessages.push({ role: "tool", tool_call_id: "toolId" in m ? m.toolId : "", content: "content" in m ? m.content : "" });
-      }
-    }
-  }
-  const body = {
+  const body: Record<string, unknown> = {
     model,
-    messages: oaMessages,
+    messages: buildMessages(messages, systemPrompt),
     temperature: 0.7,
     stream: true,
   };
-  if (tools.length) {
-    (body as Record<string, unknown>).tools = tools.map((t) => ({
-      type: "function",
-      function: { name: "name" in t ? t.name : "", description: "description" in t ? t.description : "", parameters: "schema" in t ? t.schema : { type: "object" } },
-    }));
-  }
+  if (tools.length) body.tools = buildTools(tools);
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "text/event-stream",
     "cache-control": "no-cache",
   };
-  if (apiKey) {
-    headers["authorization"] = "Bearer " + apiKey;
-  }
-  const res = await fetch(baseUrl + "/chat/completions", {
+  if (apiKey) headers["authorization"] = "Bearer " + apiKey;
+  const res = await fetch(baseUrl.replace(/\/+$/, "") + "/chat/completions", {
     method: "POST",
     headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    const error = new Error(`API error ${res.status}: ${errText}`);
-    (error as Error & { statusCode?: number }).statusCode = res.status;
     throw classifyError(res, "openai");
   }
   const reader = res.body?.getReader();
@@ -116,7 +135,6 @@ export async function callOpenAIStream(
   const decoder = new TextDecoder();
   let buffer = "";
   let fullText = "";
-  const toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> = [];
   const toolCallIndex: Record<number, { id: string; name: string; args: string }> = {};
   try {
     while (true) {
@@ -130,9 +148,9 @@ export async function callOpenAIStream(
         if (!line.startsWith("data:")) continue;
         const payload = line.slice(5).trim();
         if (payload === "[DONE]") continue;
-        let chunk;
+        let chunk: OpenAIResponse & { choices?: Array<{ delta?: { content?: string; tool_calls?: OpenAIToolCall[] } }> };
         try {
-          chunk = JSON.parse(payload);
+          chunk = JSON.parse(payload) as typeof chunk;
         } catch {
           continue;
         }
@@ -147,10 +165,10 @@ export async function callOpenAIStream(
           for (const tc of delta.tool_calls) {
             const idx = tc.index != null ? tc.index : 0;
             if (!toolCallIndex[idx]) {
-              toolCallIndex[idx] = { id: tc.id, name: tc.function && tc.function.name, args: "" };
-              toolCalls.push(toolCallIndex[idx]);
+              toolCallIndex[idx] = { id: tc.id || "tc_" + idx, name: tc.function?.name || "", args: "" };
             }
             const entry = toolCallIndex[idx];
+            if (tc.function && tc.function.name && !entry.name) entry.name = tc.function.name;
             if (tc.function && tc.function.arguments) entry.args += tc.function.arguments;
           }
         }
@@ -159,14 +177,12 @@ export async function callOpenAIStream(
   } finally {
     reader.releaseLock();
   }
-  for (const tc of toolCalls) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.args || "{}");
-    } catch {
-      args = {};
-    }
-    tc.args = args;
-  }
+  const toolCalls = Object.keys(toolCallIndex)
+    .map((k) => Number(k))
+    .sort((a, b) => a - b)
+    .map((idx) => {
+      const entry = toolCallIndex[idx];
+      return { id: entry.id, name: entry.name, args: parseArgs(entry.args) };
+    });
   return { text: fullText, toolCalls };
 }

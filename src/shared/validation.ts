@@ -2,12 +2,12 @@ import { z } from "zod";
 
 // MCP Server schema (Claude Desktop format)
 export const MCPServerSchema = z.object({
-  command: z.string().min(1, "Command is required"),
+  command: z.string({ error: "Command is required" }).min(1, "Command is required"),
   args: z.array(z.string()).optional().default([]),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
 });
 
-export const MCPServersSchema = z.record(MCPServerSchema);
+export const MCPServersSchema = z.record(z.string(), MCPServerSchema);
 
 // Provider-specific API key patterns
 export const API_KEY_PATTERNS: Record<string, { pattern: RegExp; prefix: string; example: string }> = {

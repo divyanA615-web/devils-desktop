@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { DDApi, DDApiEvent } from "../shared/types.js";
 
-const invoke = (channel: string, payload: unknown) => ipcRenderer.invoke(channel, payload);
+const invoke = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
 const ddApi: DDApi = {
   settingsGet: () => invoke("dd:settings:get"),
@@ -33,11 +33,13 @@ const ddApi: DDApi = {
   auditCloudRead: (limit) => invoke("dd:audit:cloud", limit),
   auditRead: (limit) => invoke("dd:audit:read", limit),
   openData: (target) => invoke("dd:open:data", target),
+  openExternal: (url) => invoke("dd:open:external", url),
   imageGenerate: (payload) => invoke("dd:image:generate", payload),
   docUpload: (payload) => invoke("dd:doc:upload", payload),
   docList: () => invoke("dd:doc:list"),
   docDelete: (id) => invoke("dd:doc:delete", id),
   docSearch: (payload) => invoke("dd:doc:search", payload),
+  pickDocument: () => invoke("dd:doc:pick"),
   convSearch: (payload) => invoke("dd:conv:search", payload),
   onEvent: (callback: (event: DDApiEvent) => void) => {
     if (typeof callback !== "function") return;

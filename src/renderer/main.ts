@@ -1,5 +1,10 @@
 // Renderer entry point
-import "./app.ts";
+import "./styles/index.css";
+import { bootstrap } from "./app";
+import { errorMessage, setStatus, toast } from "./core";
 
-// Initialize the app
-console.log("Devil's Desktop renderer loaded");
+void bootstrap().catch((err) => {
+  console.error("Devil's Desktop renderer failed to start", err);
+  setStatus("Startup failed", "danger");
+  toast(`Startup failed: ${errorMessage(err)}`, "error");
+});

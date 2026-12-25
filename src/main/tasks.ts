@@ -1,4 +1,5 @@
-import type { AppConfig, ChatMessage } from "../shared/config.js";
+import type { AppConfig } from "../shared/config.js";
+import type { ChatMessage } from "../shared/types.js";
 import { getConfig, stepLimit, modeKey, getProviderConfig } from "./config.js";
 import { listFlattenedTools, runTool } from "./mcp.js";
 import { callProviderStream, toNvidiaMessages, callProviderWithFallback } from "./providers.js";
@@ -34,11 +35,12 @@ export async function runTask(text: string): Promise<void> {
       send("step", { step, limit });
       send("status", { message: "Thinking (step " + step + "/" + limit + ")" });
       const tools = await listFlattenedTools();
-      let resp;
-      resp = await callProviderStream(toNvidiaMessages(history), tools, (chunk) => {
-        send("assistant_text", { role: "assistant", text: chunk });
+      let streamedText = "";
+      const resp = await callProviderStream(toNvidiaMessages(history), tools, (chunk) => {
+        streamedText += chunk;
+        send("assistant_text", { role: "assistant", text: chunk, delta: true });
       });
-      if (resp.text) {
+      if (resp.text && resp.text !== streamedText) {
         send("assistant_text", { role: "assistant", text: resp.text });
       }
       if (!resp.toolCalls.length) {
@@ -55,7 +57,7 @@ export async function runTask(text: string): Promise<void> {
         toolCalls: resp.toolCalls,
       });
       for (const tc of resp.toolCalls) {
-        const content = await runTool({ ...tc, args: tc.args });
+        const content = await runTool({ exposedName: tc.name, args: tc.args });
         history.push({
           role: "tool",
           toolId: tc.id,

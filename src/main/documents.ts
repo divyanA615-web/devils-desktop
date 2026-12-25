@@ -4,6 +4,7 @@ import * as path from "path";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import type { AppConfig } from "../shared/config.js";
 import { getConfig } from "./config.js";
+import { FREE_PROVIDERS } from "../shared/config.js";
 import { AppError, ErrorCode } from "../shared/errors.js";
 
 // Document processing types
@@ -275,13 +276,18 @@ export function chunkText(text: string, options: ChunkingOptions = DEFAULT_CHUNK
 async function processPdf(filePath: string): Promise<string> {
   // Dynamic import to avoid bundling issues
   const pdfParse = await import("pdf-parse").catch(() => null);
-  if (!pdfParse) {
+  if (!pdfParse || typeof pdfParse.PDFParse !== "function") {
     throw new AppError(ErrorCode.INVALID_REQUEST, "PDF processing not available (pdf-parse not installed)");
   }
-  
+
   const buffer = fs.readFileSync(filePath);
-  const data = await pdfParse.default(buffer);
-  return data.text;
+  const parser = new pdfParse.PDFParse({ data: new Uint8Array(buffer) });
+  try {
+    const data = await parser.getText();
+    return data.text;
+  } finally {
+    await parser.destroy().catch(() => {});
+  }
 }
 
 async function processDocx(filePath: string): Promise<string> {
@@ -302,10 +308,10 @@ async function processCsv(filePath: string): Promise<string> {
   }
   
   const content = fs.readFileSync(filePath, "utf-8");
-  const records = csvParse.parse(content, { columns: true, skip_empty_lines: true });
-  
+  const records = csvParse.parse(content, { columns: true, skip_empty_lines: true }) as Array<Record<string, unknown>>;
+
   // Convert to readable text format
-  return records.map((row: Record<string, unknown>, i: number) => 
+  return records.map((row, i) =>
     `Row ${i + 1}: ${Object.entries(row).map(([k, v]) => `${k}: ${v}`).join(", ")}`
   ).join("\n");
 }
@@ -413,7 +419,7 @@ export async function generateOllamaEmbeddings(
     throw new AppError(ErrorCode.PROVIDER_UNAVAILABLE, `Ollama embedding failed: ${response.statusText}`);
   }
 
-  const data = await response.json();
+  const data = (await response.json()) as { embeddings?: number[][] };
   return data.embeddings || texts.map(() => []); // Ollama returns { embeddings: [[...]] } for batch
 }
 
@@ -434,12 +440,12 @@ export async function generateOpenAIEmbeddings(
   });
 
   if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
+    const err = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
     throw new AppError(ErrorCode.PROVIDER_UNAVAILABLE, `Embedding API error: ${err.error?.message || response.statusText}`);
   }
 
-  const data = await response.json();
-  return data.data?.map((d: { embedding: number[] }) => d.embedding) || [];
+  const data = (await response.json()) as { data?: Array<{ embedding: number[] }> };
+  return data.data?.map((d) => d.embedding) || [];
 }
 
 // Get embedding provider from config
@@ -448,22 +454,32 @@ export function getEmbeddingProvider(): EmbeddingProvider | null {
   const provider = config.providers?.[config.provider];
   if (!provider) return null;
 
-  const info = (config as any).FREE_PROVIDERS?.[config.provider];
+  const info = FREE_PROVIDERS[config.provider];
   if (!info) return null;
 
   if (info.format === "ollama") {
     return {
       name: "ollama",
       dimensions: 768, // nomic-embed-text
-      generate: (texts) => generateOllamaEmbeddings(texts, provider.baseUrl, provider.model),
+      generate: (texts) => generateOllamaEmbeddings(texts, provider.baseUrl || info.baseUrl, "nomic-embed-text"),
     };
   }
 
-  if (provider.apiKey && ["openai", "nvidia", "openrouter", "groq", "together"].includes(info.format)) {
+  if (provider.apiKey && info.format === "openai") {
+    const embeddingDefaults: Record<string, string> = {
+      openai: "text-embedding-3-small",
+      nvidia: "nvidia/nv-embedqa-e5-v5",
+      openrouter: "openai/text-embedding-3-small",
+      together: "togethercomputer/m2-bert-80M-8k-retrieval",
+    };
+    const configuredModel = provider.model || "";
+    const model = /embed/i.test(configuredModel)
+      ? configuredModel
+      : embeddingDefaults[config.provider] || configuredModel || info.defaultModel;
     return {
       name: "openai-compatible",
       dimensions: 1536, // text-embedding-3-small default
-      generate: (texts) => generateOpenAIEmbeddings(texts, provider.apiKey, provider.baseUrl, provider.model),
+      generate: (texts) => generateOpenAIEmbeddings(texts, provider.apiKey, provider.baseUrl || info.baseUrl, model),
     };
   }
 

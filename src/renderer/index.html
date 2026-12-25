@@ -1,426 +1,772 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+  >
   <title>Devil's Desktop</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <script type="module" src="./main.ts"></script>
 </head>
 <body>
-  <div id="godmod-banner" class="godmod-banner hidden">
-    GODMOD ACTIVE — autonomous execution, no confirmations
-  </div>
+  <div class="app" id="app">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-  <div class="toast" id="toast"></div>
-
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">&#x2666;</span>
-        <span class="brand-name">Devil's Desktop</span>
-      </div>
-
-      <button class="sidebar-new-chat" id="btn-new-chat-sidebar" type="button">＋ New chat</button>
-      <button class="sidebar-toggle" id="btn-sidebar-toggle" title="Menu">☰</button>
-
-      <section class="panel conversations-panel">
-        <h3>
-          Conversations
-          <button id="btn-new-conversation" class="panel-head-btn" type="button">+ New</button>
-        </h3>
-        <ul id="conversation-list" class="conversation-list"></ul>
-      </section>
-
-      <section class="panel">
-        <h3>Servers</h3>
-        <div class="server-actions">
-          <button id="mcp-start-all">Start all</button>
-          <button id="mcp-refresh">Refresh status</button>
-        </div>
-        <ul id="server-list" class="server-list"></ul>
-      </section>
-
-      <section class="panel tools-panel">
-        <h3>Tools</h3>
-        <ul id="tool-list" class="tool-list"></ul>
-      </section>
-
-      <section class="panel tasks-panel">
-        <h3>Scheduled tasks</h3>
-        <div class="task-add-row">
-          <input type="text" id="task-goal-input" placeholder="Agent goal…" />
-          <select id="task-interval-select">
-            <option value="15">15m</option>
-            <option value="60" selected>60m</option>
-            <option value="360">6h</option>
-            <option value="1440">1d</option>
-          </select>
-          <button id="task-add-btn" type="button">Add</button>
-        </div>
-        <ul id="task-list-panel" class="task-list-panel"></ul>
-        <div class="tasks-note">Cloud sign-in required · runs while app is open</div>
-      </section>
-
-      <section class="panel knowledge-panel">
-        <h3>Knowledge</h3>
-        <div class="knowledge-list">
-          <div class="knowledge-item">
-            <div class="doc-icon">📄</div>
-            <div class="doc-title">Getting Started</div>
-            <div class="doc-desc">Getting started with Devil's Desktop</div>
-            <div class="doc-actions">
-              <button class="doc-btn" type="button">View</div>
-              <button class="doc-btn" type="button">✕</button>
+    <!-- ───────────── Sidebar ───────────── -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-scroll">
+        <div class="sidebar-brand-row">
+          <div class="sidebar-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path>
+              </svg>
+            </span>
+            <div class="brand-text">
+              <span class="brand-name">Devil's Desktop</span>
+              <span class="brand-sub">Open-Source Edition</span>
             </div>
           </div>
-          <div class="knowledge-item">
-            <div class="doc-icon">📘</div>
-            <div class="doc-title">API Documentation</div>
-            <div class="doc-desc">Internal API reference guide</div>
-            <div class="doc-actions">
-              <button class="doc-btn" type="button">View</div>
-              <button class="doc-btn" type="button">✕</button>
-            </div>
-          </div>
-          <div class="knowledge-item">
-            <div class="doc-icon">📝</div>
-            <div class="doc-title">Meeting Notes - Planning</div>
-            <div class="doc-desc">Weekly planning session notes</div>
-            <div class="doc-actions">
-              <button class="doc-btn" type="button">View</div>
-              <button class="doc-btn" type="button">✕</button>
-            </div>
-          </div>
+          <button type="button" class="icon-btn desktop-only" id="sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true" aria-controls="sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <path d="M9 3v18"></path>
+              <path d="m16 15-3-3 3-3"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn mobile-only" id="sidebar-close-mobile" aria-label="Close navigation" title="Close navigation">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
-      </section>
 
-      <div class="sidebar-footer">
-        <button id="btn-home">Home</button>
-        <button id="btn-settings">Settings</button>
-        <button id="btn-audit">Audit log</button>
-        <button id="btn-history">History</button>
-        <button id="btn-explore">Explore</button>
-      </div>
-      <div class="user-card">
-        <div class="avatar">A</div>
-        <div>
-          <div class="name">Alex Carter</div>
-          <div class="plan">Free plan</div>
+        <button type="button" class="btn-new-chat" id="new-chat-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span class="btn-label">New chat</span>
+        </button>
+
+        <nav class="sidebar-nav" aria-label="Primary views">
+          <button type="button" class="nav-btn" data-nav="home" aria-current="page" title="Home">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+            </svg>
+            <span class="nav-label">Home</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="history" title="History">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+            <span class="nav-label">History</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="library" title="Prompt Library">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+            </svg>
+            <span class="nav-label">Prompt Library</span>
+          </button>
+        </nav>
+
+        <nav class="sidebar-rail-nav" aria-label="Primary views">
+          <button type="button" class="rail-btn" data-nav="home" aria-label="Home" aria-current="page" title="Home">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+            </svg>
+          </button>
+          <button type="button" class="rail-btn" data-nav="history" aria-label="History" title="History">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </button>
+          <button type="button" class="rail-btn" data-nav="library" aria-label="Prompt Library" title="Prompt Library">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+            </svg>
+          </button>
+        </nav>
+
+        <div class="sidebar-sections">
+          <section class="side-section" aria-labelledby="side-conv-title">
+            <div class="side-section-head">
+              <span class="side-section-title" id="side-conv-title">Conversations</span>
+              <span class="side-section-count" id="conv-count">0</span>
+            </div>
+            <div class="side-section-body" id="conv-list"></div>
+          </section>
+
+          <section class="side-section" aria-labelledby="side-mcp-title">
+            <div class="side-section-head">
+              <span class="side-section-title" id="side-mcp-title">MCP Servers</span>
+              <div class="side-section-actions">
+                <button type="button" class="icon-btn-xs" id="side-mcp-start-all" aria-label="Start all MCP servers" title="Start all">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn-xs" id="side-mcp-refresh" aria-label="Refresh MCP server status" title="Refresh status">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <polyline points="21 3 21 9 15 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="side-section-body" id="mcp-list"></div>
+          </section>
+
+          <section class="side-section" aria-labelledby="side-tools-title">
+            <div class="side-section-head">
+              <span class="side-section-title" id="side-tools-title">Active tools</span>
+              <span class="side-section-count" id="tool-count">0</span>
+            </div>
+            <div class="chip-wrap" id="tool-list"></div>
+          </section>
+
+          <section class="side-section" aria-labelledby="side-knowledge-title">
+            <div class="side-section-head">
+              <span class="side-section-title" id="side-knowledge-title">Knowledge</span>
+              <div class="side-section-actions">
+                <button type="button" class="side-link-btn" id="side-upload-doc">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span>Upload</span>
+                </button>
+              </div>
+            </div>
+            <div class="side-section-body" id="knowledge-list"></div>
+          </section>
+
+          <section class="side-section" aria-labelledby="side-tasks-title">
+            <div class="side-section-head">
+              <span class="side-section-title" id="side-tasks-title">Scheduled tasks</span>
+              <div class="side-section-actions">
+                <button type="button" class="icon-btn-xs" id="task-add-btn" aria-label="Add scheduled task" title="Add scheduled task">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="side-section-body" id="task-list"></div>
+          </section>
         </div>
       </div>
-      <div class="side-footer">
-        <span id="btn-upgrade" onclick="upgradeToPro()">⤴ Upgrade to Pro</span>
-      </div>
+
+      <footer class="sidebar-footer">
+        <button type="button" class="cloud-row" id="cloud-row-btn" title="Cloud settings">
+          <span class="cloud-row-label">Cloud</span>
+          <span class="cloud-row-state">
+            <span class="cloud-dot" id="cloud-dot"></span>
+            <span class="cloud-row-state-text" id="cloud-row-text">Signed out</span>
+          </span>
+        </button>
+        <div class="sidebar-footer-actions">
+          <button type="button" class="sidebar-footer-btn" id="settings-btn" aria-label="Settings" title="Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span class="sidebar-footer-btn-label">Settings</span>
+          </button>
+          <button type="button" class="sidebar-footer-btn" id="audit-btn" aria-label="Audit log" title="Audit log">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <path d="M14 2v6h6"></path>
+              <path d="M16 13H8M16 17H8"></path>
+            </svg>
+            <span class="sidebar-footer-btn-label">Audit log</span>
+          </button>
+        </div>
+      </footer>
     </aside>
 
-    <main class="chat">
-      <section class="screen" id="screen-home">
-        <div class="home-wrap">
-          <div class="home-avatar">D</div>
-          <h1>Hi, I'm Devils.</h1>
-          <p class="sub">How can I help you today?</p>
-          <div class="sugg-grid">
-            <div class="sugg-card" data-seed="Run a deep research report on my topic.">
-              <div class="sugg-ic">R</div>
-              <h3>Deep Research</h3>
-              <p>Multi-step web research with cited sources</p>
-            </div>
-            <div class="sugg-card" data-seed="Help me write and debug some code.">
-              <div class="sugg-ic">&lt;/&gt;</div>
-              <h3>Code Assistant</h3>
-              <p>Write, debug and explain code in any language</p>
-            </div>
-            <div class="sugg-card" data-seed="I uploaded a PDF — answer questions about it.">
-              <div class="sugg-ic">¶</div>
-              <h3>Long-document QA</h3>
-              <p>Upload PDFs up to 500 pages and ask away</p>
-            </div>
-            <div class="sugg-card" data-seed="Let's brainstorm some ideas.">
-              <div class="sugg-ic">✦</div>
-              <h3>Brainstorm</h3>
-              <p>Ideas, outlines and creative directions fast</p>
-            </div>
-          </div>
-          <div class="input-bar">
-            <input id="home-input" placeholder="Ask Devils anything…" />
-            <button class="icon-btn home-attach" type="button">＋</button>
-            <button class="send-btn home-send" type="button">↑</button>
-          </div>
-          <div class="hint">Devils can make mistakes — check important info.&nbsp;&nbsp;·&nbsp;&nbsp;⌘K Command menu</div>
-        </div>
-      </section>
+    <div
+      class="sidebar-resizer"
+      id="sidebar-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuemin="220"
+      aria-valuemax="400"
+      aria-valuenow="264"
+      tabindex="0"
+    ></div>
 
-      <section class="screen active" id="screen-chat">
-      <div class="chat-header">
-        <span id="status-line" class="status">Idle</span>
-        <span id="step-counter" class="step-counter"></span>
-        <span id="model-chip" class="model-chip"><span class="live"></span>Nvidia</span>
-        <button class="icon-btn" id="btn-search-chat" onclick="openCmdMenu()">🔍</button>
-        <button class="icon-btn" onclick="shareDialog()">⧉</button>
-        <button class="icon-btn" onclick="moreOptions()">⋯</button>
-        <button id="btn-new-chat">New conversation</button>
-      </div>
-
-        <div id="chat-log" class="chat-log">
-          <div id="typing-indicator" class="typing-indicator hidden" aria-live="polite">
-            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span>Assistant is typing</span>
-          </div>
+    <!-- ───────────── Main pane ───────────── -->
+    <div class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-only" id="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+          <span class="status-pill is-ok" id="status-pill" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-pill-text" id="status-text">Ready</span>
+          </span>
+          <span class="step-counter" id="step-counter">0/10 steps</span>
+          <button type="button" class="model-chip" id="model-chip" title="Configure provider and model">
+            <span class="model-chip-icon" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                <rect x="9" y="9" width="6" height="6"></rect>
+                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+              </svg>
+            </span>
+            <span class="model-chip-text" id="model-chip-text">—</span>
+            <span class="model-chip-caret" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </button>
         </div>
 
-        <div class="input-bar">
-          <input id="chat-input" placeholder="Message Devils…" />
-          <button class="icon-btn chat-attach" type="button">＋</button>
-          <button class="send-btn chat-send" type="button">↑</button>
+        <div class="topbar-right">
+          <label class="sr-only" for="mode-select">Execution mode</label>
+          <select class="select" id="mode-select" title="Execution mode">
+            <option value="standard">Standard</option>
+            <option value="10x">10x</option>
+            <option value="accountable">Accountable</option>
+            <option value="godmod">Godmod</option>
+          </select>
+          <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle color theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="export-btn" aria-label="Export conversation" title="Export conversation" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+              <polyline points="16 6 12 2 8 6"></polyline>
+              <line x1="12" y1="2" x2="12" y2="15"></line>
+            </svg>
+          </button>
         </div>
-      </section>
+      </header>
 
-      <section class="screen" id="screen-history">
-        <div class="history-header">
-          <span class="status">History</span>
-          <button id="btn-history-new">New conversation</button>
-        </div>
+      <main class="screens" id="screens">
+        <!-- Home -->
+        <section class="screen" id="screen-home" data-screen="home" aria-label="Home">
+          <div class="home-main">
+            <div class="home-col">
+              <div class="home-heading">
+                <h1 class="t-headline-lg home-title">What are we working on?</h1>
+                <p class="t-body home-subtitle">Local-first AI workspace wired to your MCP servers, native file picker, and configured model providers.</p>
+              </div>
 
-        <div class="hist-search">
-          <span>&#x1f50d; Search conversations&#8230;</span>
-          <kbd>&#8668;K</kbd>
-        </div>
+              <div class="suggestion-grid">
+                <button type="button" class="suggestion-card" data-suggestion="List all active tools from running MCP servers and summarize their schemas.">
+                  <span class="suggestion-head">
+                    <span class="suggestion-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                      </svg>
+                    </span>
+                    <span class="t-title-md suggestion-title">Inspect MCP server tools</span>
+                  </span>
+                  <span class="t-body suggestion-desc">Query running servers and inspect available tool schemas.</span>
+                </button>
 
-        <div id="hist-list"></div>
-      </section>
-      <section class="screen" id="screen-explore">
-        <div class="explore-wrap">
-          <div class="explore-head">
-            <h2>Discover agents &amp; tools built for Devils</h2>
-            <p>One-click specialists you can summon into any chat.</p>
-          </div>
-          <div class="cat-tabs">
-            <button class="cat-tab active" data-cat="All">All</button>
-            <button class="cat-tab" data-cat="Writing">Writing</button>
-            <button class="cat-tab" data-cat="Coding">Coding</button>
-            <button class="cat-tab" data-cat="Research">Research</button>
-            <button class="cat-tab" data-cat="Design">Design</button>
-            <button class="cat-tab" data-cat="Productivity">Productivity</button>
-          </div>
-          <div class="agent-grid" id="agent-grid"></div>
-        </div>
-      </section>
-    </main>
-  </div>
+                <button type="button" class="suggestion-card" data-suggestion="Audit src/renderer/index.html and src/preload/index.ts for strict CSP compliance.">
+                  <span class="suggestion-head">
+                    <span class="suggestion-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                      </svg>
+                    </span>
+                    <span class="t-title-md suggestion-title">Audit strict CSP compliance</span>
+                  </span>
+                  <span class="t-body suggestion-desc">Check renderer HTML and TypeScript for inline styles or handlers.</span>
+                </button>
 
-  <!-- Settings modal -->
-  <div id="settings-modal" class="modal hidden">
-    <div class="modal-body settings-body">
-      <h2>Settings</h2>
-      <label>
-        AI provider
-        <select id="provider-select"></select>
-      </label>
-      <div id="provider-hint" style="font-size:11px;color:var(--text-dim);margin:4px 0 8px;"></div>
+                <button type="button" class="suggestion-card" data-suggestion="Review src/shared/validation.ts and write unit tests for API key and base URL checks.">
+                  <span class="suggestion-head">
+                    <span class="suggestion-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 11 3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                      </svg>
+                    </span>
+                    <span class="t-title-md suggestion-title">Write validation unit tests</span>
+                  </span>
+                  <span class="t-body suggestion-desc">Cover provider URL, API key, and MCP JSON shape edge cases.</span>
+                </button>
 
-      <label>
-        System prompt
-        <textarea id="system-prompt" rows="4" spellcheck="false" placeholder="You are Devil's Desktop, an agent with tool access. Use tools when the request needs them."></textarea>
-      </label>
+                <button type="button" class="suggestion-card" data-suggestion="Search indexed knowledge documents for IPC error handling conventions.">
+                  <span class="suggestion-head">
+                    <span class="suggestion-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.3-4.3"></path>
+                      </svg>
+                    </span>
+                    <span class="t-title-md suggestion-title">Query indexed knowledge</span>
+                  </span>
+                  <span class="t-body suggestion-desc">Run semantic search across uploaded project specs and docs.</span>
+                </button>
+              </div>
 
-      <fieldset id="provider-fields">
-        <legend>Model</legend>
-        <div class="model-tabs">
-          <div class="mtab active" data-tab="tab-free">
-            <span class="active-badge">ACTIVE</span>
-            <div class="mt-title">Free Endpoint</div>
-            <div class="mt-sub">Trial / BYO key</div>
-          </div>
-          <div class="mtab" data-tab="tab-hosted">
-            <div class="mt-title">Devils Hosted</div>
-            <div class="mt-sub">Recommended</div>
-          </div>
-          <div class="mtab" data-tab="tab-local">
-            <div class="mt-title">Local / Private</div>
-            <div class="mt-sub">Ollama · GPU</div>
-          </div>
-        </div>
-
-        <div class="tab-pane active" id="tab-free">
-          <div class="endpoint-card">
-            <h4>Try any model through a free endpoint — no subscription required.</h4>
-            <div class="sub">Perfect for testing before you commit. Usage limits apply per endpoint.</div>
-            <div class="field-label">Endpoint URL</div>
-            <div class="field-row">
-              <input class="field" id="ep-url" value="https://api.groq.com/openai/v1">
-              <select class="field select-field" id="ep-model">
-                <option>llama-3.3-70b</option>
-                <option>mixtral-8x7b</option>
-                <option>gemma-2-9b</option>
-                <option>custom…</option>
-              </select>
-              <button class="connect-btn" onclick="connectEndpoint()">Connect</button>
-            </div>
-            <div class="field-label">API Key&nbsp;&nbsp;(optional for open endpoints)</div>
-            <div class="field-row"><input class="field" type="password" value="sk-1234567890abcdef" placeholder="sk-…"></div>
-            <div class="status-box" id="status-box">
-              <div class="ok">● Connected — latency <span id="status-latency">89</span> ms · <span id="tok-left">14,800</span> tokens remaining today</div>
-              <div class="limits">Free tier: 30 req/min · context 128k. Resets in 6h 12m.</div>
-            </div>
-            <div class="quick-label">Quick-try free endpoints</div>
-            <div class="chips">
-              <span class="chip" onclick="pickEndpoint(this,'https://api.groq.com/openai/v1','llama-3.3-70b')"><i></i>Groq · Llama 3.3</span>
-              <span class="chip" onclick="pickEndpoint(this,'https://openrouter.ai/api/v1','auto:free')"><i></i>OpenRouter · Free</span>
-              <span class="chip" onclick="pickEndpoint(this,'https://api.cerebras.ai/v1','llama3.1-70b')"><i></i>Cerebras · Llama 3.1</span>
-              <span class="chip" onclick="pickEndpoint(this,'https://models.inference.ai.azure.com','gpt-4o-mini')"><i></i>GitHub Models</span>
-              <span class="chip" onclick="pickEndpoint(this,'https://api-inference.huggingface.co','meta-llama-3-8b')"><i></i>HuggingFace</span>
-            </div>
-            <div class="default-row"><span>Use this endpoint for new chats by default</span><div class="toggle" id="default-toggle" onclick="this.classList.toggle('off');toast(this.classList.contains('off')?'Default endpoint disabled':'Default endpoint enabled')"></div></div>
-          </div>
-          
-          <div class="tab-pane" id="tab-hosted">
-            <div class="endpoint-card">
-              <h4>Devils Hosted — zero configuration.</h4>
-              <div class="sub">Managed by us. Best quality, included with Pro.</div>
-              <div class="field-label">Model</div>
-              <div class="field-row"><select class="field select-field" style="flex:1;" onchange="setModel('Devils '+this.value)"><option>K2 (default)</option><option>K1.5 Turbo</option><option>K2 Thinking</option></select></div>
-              <div class="status-box show"><div class="ok">● Available on your plan</div><div class="limits">Unlimited messages · context 256k · file uploads enabled</div></div>
+              <form class="composer-form" id="home-form" novalidate>
+                <div class="composer-box">
+                  <label class="sr-only" for="home-composer">Message</label>
+                  <textarea class="composer-textarea" id="home-composer" rows="3" placeholder="Ask Devil's Desktop or run a local tool…"></textarea>
+                  <div class="composer-actions">
+                    <button type="button" class="composer-attach" id="home-attach">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                      </svg>
+                      <span class="t-label">Attach</span>
+                    </button>
+                    <button type="submit" class="composer-send" id="home-send">
+                      <span class="t-label">Send</span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m22 2-7 20-4-9-9-4Z"></path>
+                        <path d="M22 2 11 13"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <p class="composer-hint">Enter to send · Shift+Enter for newline · Ctrl+K for command palette</p>
+              </form>
             </div>
           </div>
-          
-          <div class="tab-pane" id="tab-local">
-            <div class="endpoint-card">
-              <h4>Local / Private — run Devils against your own GPU.</h4>
-              <div class="sub">Fully offline. Data never leaves your machine.</div>
-              <div class="field-label">Ollama base URL</div>
-              <div class="field-row"><input class="field" value="http://localhost:11434"><button class="connect-btn" onclick="toast('Scanning for local models…')">Detect</button></div>
-              <div class="field-label">Model</div>
-              <div class="field-row"><select class="field select-field" style="flex:1;"><option>llama3.1:8b</option><option>mistral:7b</option><option>qwen2.5:14b</option></select></div>
+        </section>
+
+        <!-- Chat -->
+        <section class="screen" id="screen-chat" data-screen="chat" aria-label="Chat" hidden>
+          <div class="chat-scroll" id="chat-scroll">
+            <div class="chat-col" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+          </div>
+          <div class="chat-composer-bar">
+            <form class="composer-form" id="chat-form" novalidate>
+              <div class="composer-box">
+                <label class="sr-only" for="chat-composer">Reply</label>
+                <textarea class="composer-textarea" id="chat-composer" rows="2" placeholder="Follow up or call another tool…"></textarea>
+                <div class="composer-actions">
+                  <button type="button" class="composer-attach" id="chat-attach">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                    </svg>
+                    <span class="t-label">Attach</span>
+                  </button>
+                  <button type="submit" class="composer-send" id="chat-send">
+                    <span class="t-label">Send</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m22 2-7 20-4-9-9-4Z"></path>
+                      <path d="M22 2 11 13"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <p class="composer-hint">Enter to send · Shift+Enter for newline · Ctrl+K for command palette</p>
+            </form>
+          </div>
+        </section>
+
+        <!-- History -->
+        <section class="screen" id="screen-history" data-screen="history" aria-label="History" hidden>
+          <div class="page-scroll">
+            <div class="page-col">
+              <div class="page-head">
+                <div class="page-head-text">
+                  <h1 class="t-headline-md page-title">History</h1>
+                  <p class="t-body page-subtitle">Search and reopen past conversations. Local chats stay on this device; Cloud conversations sync when you are signed in.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="history-new-chat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                  New chat
+                </button>
+              </div>
+              <div class="history-toolbar">
+                <div class="search-field">
+                  <span class="search-field-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <path d="m21 21-4.3-4.3"></path>
+                    </svg>
+                  </span>
+                  <label class="sr-only" for="history-search">Search conversations</label>
+                  <input class="input" id="history-search" type="search" placeholder="Search conversations and messages…" autocomplete="off">
+                </div>
+                <button type="button" class="btn btn-secondary" id="history-refresh">Refresh</button>
+              </div>
+              <p class="history-meta-line" id="history-meta"></p>
+              <div id="history-groups"></div>
             </div>
           </div>
-        </div>
+        </section>
 
-      <fieldset id="cloud-sync-fields">
-        <legend>Cloud sync (Supabase)</legend>
-        <label>
-          Project URL <input type="text" id="sb-url" spellcheck="false" placeholder="https://your-project.supabase.co" />
-        </label>
-        <label>
-          Anon key <input type="password" id="sb-anon-key" spellcheck="false" placeholder="eyJ… (publishable/anon key)" />
-        </label>
-        <div class="auth-row">
-          <input type="email" id="sb-email" placeholder="you@email.com" />
-          <button type="button" id="btn-send-code">Send code</button>
-        </div>
-        <div class="auth-row">
-          <input type="text" id="sb-code" placeholder="6-digit code" maxlength="6" inputmode="numeric" />
-          <button type="button" id="btn-verify-code">Verify</button>
-        </div>
-      <div class="auth-status-row">
-        <span id="cloud-status" class="cloud-status">Not configured</span>
-        <button type="button" id="btn-cloud-signout" class="hidden">Sign out</button>
-      </div>
-    </fieldset>
-
-    <div class="field-row" style="margin-top: 16px;">
-      <span class="field-label">Theme</span>
-      <div class="toggle" id="theme-toggle" role="button" aria-label="Toggle theme"></div>
-    </div>
-
-      <label>
-        MCP servers (JSON, Claude Desktop format)
-        <textarea id="mcp-json" rows="6" spellcheck="false" placeholder='{"filesystem":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","C:\\path"]}}'></textarea>
-        <span id="mcp-json-error" class="field-error"></span>
-      </label>
-
-      <fieldset id="connectors-fields">
-        <legend>Connectors (MCP servers)</h3>
-        <div class="connectors-list" id="connectors-list"></div>
-        <div class="field-row">
-          <input type="text" id="connector-name" placeholder="Name" />
-          <input type="text" id="connector-command" placeholder="Command" />
-          <input type="text" id="connector-args" placeholder="Args (space-separated)" />
-          <button type="button" id="btn-connector-add" class="connect-btn">Add</button>
-        </div>
-      </fieldset>
-
-      <div class="modal-actions">
-        <button id="settings-cancel">Cancel</button>
-        <button id="settings-save" class="primary">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Audit modal -->
-  <div id="audit-modal" class="modal hidden">
-    <div class="modal-body audit-body">
-      <h2>Audit log</h2>
-      <div id="audit-log" class="audit-log"></div>
-      <div class="modal-actions">
-        <button id="audit-close">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Upgrade to Pro modal -->
-  <div id="upgrade-modal" class="modal hidden">
-    <div class="modal-body upgrade-body">
-      <h2>Upgrade to Devil's Desktop Pro</h2>
-      <div class="upgrade-plans">
-        <div class="upgrade-plan">
-          <h3>Free</h3>
-          <div class="upgrade-price">$0</div>
-          <p>Basic agent chat, local MCP servers</p>
-          <button class="upgrade-btn disabled">Already on Free</button>
-        </div>
-        <div class="upgrade-plan featured">
-          <h3>Pro</h3>
-          <div class="upgrade-price">$19<span class="price-sub">/mo</span></div>
-          <p>Unlimited messages, Cloud sync, MCP connectors, file upload</p>
-          <button class="upgrade-btn primary">Upgrade now</button>
-        </div>
-        <div class="upgrade-plan">
-          <h3>Team</h3>
-          <div class="upgrade-price">$49<span class="price-sub">/mo</span></div>
-          <p>Everything in Pro, shared workspaces, admin controls</p>
-          <button class="upgrade-btn">Contact sales</button>
-        </div>
-      </div>
-      <div class="upgrade-note">Upgrading enables cross-device sync and higher rate limits.</div>
+        <!-- Prompt Library -->
+        <section class="screen" id="screen-library" data-screen="library" aria-label="Prompt Library" hidden>
+          <div class="page-scroll">
+            <div class="page-col">
+              <div class="page-head">
+                <div class="page-head-text">
+                  <h1 class="t-headline-md page-title">Prompt Library</h1>
+                  <p class="t-body page-subtitle">Save reusable prompts on this device and load them into the Home composer with one click.</p>
+                </div>
+              </div>
+              <div class="library-grid">
+                <form class="card" id="prompt-form" novalidate>
+                  <h2 class="card-title" id="prompt-form-title">New prompt</h2>
+                  <div class="field">
+                    <label class="field-label" for="prompt-title">Title</label>
+                    <input class="input" id="prompt-title" type="text" maxlength="80" placeholder="e.g. Code review checklist" autocomplete="off" required>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="prompt-body">Prompt</label>
+                    <textarea class="textarea" id="prompt-body" rows="6" placeholder="Write the prompt text…" required></textarea>
+                  </div>
+                  <p class="field-error" id="prompt-form-error" role="alert"></p>
+                  <div class="field-actions">
+                    <button type="submit" class="btn btn-primary" id="prompt-save-btn">Save prompt</button>
+                    <button type="button" class="btn btn-ghost" id="prompt-cancel-btn" hidden>Cancel</button>
+                  </div>
+                </form>
+                <div class="card">
+                  <h2 class="card-title">Saved prompts</h2>
+                  <div class="prompt-list" id="prompt-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <!-- Command menu (⌘K) -->
-  <div id="cmd-menu" class="cmd-menu hidden">
-    <div class="cmd-search">
-      <input id="cmd-input" type="text" placeholder="Search commands…" />
-      <kbd>⌘K</kbd>
-    </div>
-    <div id="cmd-list"></div>
-  </div>
+  <!-- ───────────── Settings modal ───────────── -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="settings-title">Settings</h2>
+          <p class="modal-header-sub">Providers, execution modes, Cloud sync, and MCP servers.</p>
+        </div>
+        <button type="button" class="icon-btn" id="settings-close-btn" aria-label="Close settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="tab-bar" role="tablist" aria-label="Settings sections">
+        <button type="button" class="tab-btn is-active" id="tab-providers" data-settings-tab="providers" role="tab" aria-selected="true" aria-controls="settings-panel-providers">Providers</button>
+        <button type="button" class="tab-btn" id="tab-general" data-settings-tab="general" role="tab" aria-selected="false" aria-controls="settings-panel-general">General</button>
+        <button type="button" class="tab-btn" id="tab-cloud" data-settings-tab="cloud" role="tab" aria-selected="false" aria-controls="settings-panel-cloud">Cloud</button>
+        <button type="button" class="tab-btn" id="tab-mcp" data-settings-tab="mcp" role="tab" aria-selected="false" aria-controls="settings-panel-mcp">MCP</button>
+      </div>
+      <div class="modal-body">
+        <!-- Providers -->
+        <form id="providers-form" class="settings-section" data-settings-panel="providers" role="tabpanel" aria-labelledby="tab-providers" novalidate>
+          <div id="settings-error" class="banner banner-danger" role="alert" hidden></div>
+          <div class="settings-section">
+            <h3 class="settings-section-title">Model provider</h3>
+            <div class="field">
+              <label class="field-label" for="provider-select">Provider</label>
+              <select class="select" id="provider-select"></select>
+              <p class="field-hint">Choose which provider handles chat and tool calls. API keys are stored locally on this device.</p>
+            </div>
+            <div class="settings-grid-2">
+              <div class="field">
+                <label class="field-label" for="provider-apikey">API key</label>
+                <input class="input" id="provider-apikey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste provider API key">
+                <p class="field-error" id="err-provider-apikey" role="alert"></p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="provider-model">Model</label>
+                <input class="input" id="provider-model" type="text" list="model-options" autocomplete="off" spellcheck="false" placeholder="Model identifier">
+                <datalist id="model-options"></datalist>
+                <p class="field-error" id="err-provider-model" role="alert"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="provider-baseurl">Base URL</label>
+              <input class="input" id="provider-baseurl" type="url" autocomplete="off" spellcheck="false" placeholder="https://…">
+              <p class="field-error" id="err-provider-baseurl" role="alert"></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="system-prompt">System prompt</label>
+              <textarea class="textarea" id="system-prompt" rows="4" placeholder="Optional system instructions sent with each task…"></textarea>
+              <p class="field-hint">Optional. Sent as the system message for each task.</p>
+            </div>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="provider-test-btn">Test connection</button>
+              <span class="inline-result" id="provider-test-result" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </form>
 
-  <!-- Share dialog -->
-  <div id="share-modal" class="modal hidden">
-    <div class="modal-body share-body">
-      <h2>Share conversation</h2>
-      <div class="share-options">
-        <div class="share-option">
-          <span class="share-icon">🔗</span>
-          <div>
-            <div class="share-title">Copy link</div>
-            <div class="share-sub">Copy a shareable link to this conversation</div>
+        <!-- General -->
+        <div id="settings-panel-general" class="settings-section" data-settings-panel="general" role="tabpanel" aria-labelledby="tab-general" hidden>
+          <div class="settings-section">
+            <h3 class="settings-section-title">Execution modes</h3>
+            <p class="field-hint">Modes change the step limit of an agent run. Only one mode can be active at a time.</p>
+            <label class="checkbox-row">
+              <input type="checkbox" id="mode-10x">
+              <span class="checkbox-row-text">
+                <span>10x</span>
+                <span class="checkbox-row-desc">Up to 30 steps per task.</span>
+              </span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="mode-accountable">
+              <span class="checkbox-row-text">
+                <span>Accountable</span>
+                <span class="checkbox-row-desc">Explicit confirmation posture (keeps the 10-step limit).</span>
+              </span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="mode-godmod">
+              <span class="checkbox-row-text">
+                <span>Godmod</span>
+                <span class="checkbox-row-desc">Autonomous execution up to 50 steps; takes precedence over other modes.</span>
+              </span>
+            </label>
           </div>
-          <button class="share-btn">Copy</button>
-        </div>
-        <div class="share-option">
-          <span class="share-icon">📋</span>
-          <div>
-            <div class="share-title">Copy as Markdown</div>
-            <div class="share-sub">Export conversation text</div>
+          <div class="settings-section">
+            <h3 class="settings-section-title">Local data</h3>
+            <p class="field-hint">Configuration, logs, and the audit trail are stored in the app data folder.</p>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="open-data-btn">Open data folder</button>
+            </div>
           </div>
-          <button class="share-btn">Copy</button>
         </div>
+
+        <!-- Cloud -->
+        <div id="settings-panel-cloud" class="settings-section" data-settings-panel="cloud" role="tabpanel" aria-labelledby="tab-cloud" hidden>
+          <div class="banner banner-info" id="cloud-status-banner">Connect a Supabase project to sync conversations, schedule tasks, and index knowledge documents. API keys never leave this device.</div>
+          <p class="inline-result" id="cloud-error" role="alert"></p>
+
+          <div class="settings-section" id="cloud-config-section">
+            <h3 class="settings-section-title">Supabase connection</h3>
+            <div class="field">
+              <label class="field-label" for="cloud-url">Project URL</label>
+              <input class="input" id="cloud-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-project.supabase.co">
+              <p class="field-error" id="err-cloud-url" role="alert"></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="cloud-anon-key">Anon key</label>
+              <input class="input" id="cloud-anon-key" type="password" autocomplete="off" spellcheck="false" placeholder="eyJhbGciOi…">
+              <p class="field-error" id="err-cloud-anon-key" role="alert"></p>
+              <p class="field-hint">Both fields are required together. Find these in Supabase → Project Settings → API.</p>
+            </div>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="cloud-save-config-btn">Save connection</button>
+              <span class="inline-result" id="cloud-config-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="settings-section" id="cloud-auth-section">
+            <h3 class="settings-section-title">Sign in with email code</h3>
+            <div class="field">
+              <label class="field-label" for="cloud-otp-email">Email</label>
+              <input class="input" id="cloud-otp-email" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com">
+              <p class="field-error" id="err-cloud-email" role="alert"></p>
+            </div>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="cloud-otp-send-btn">Send code</button>
+            </div>
+            <div class="field">
+              <label class="field-label" for="cloud-otp-code">One-time code</label>
+              <input class="input" id="cloud-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" placeholder="6-digit code">
+            </div>
+            <div class="field-actions">
+              <button type="button" class="btn btn-primary" id="cloud-otp-verify-btn">Verify and sign in</button>
+              <span class="inline-result" id="cloud-otp-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="settings-section" id="cloud-signed-in-section" hidden>
+            <h3 class="settings-section-title">Cloud account</h3>
+            <p class="t-body" id="cloud-signed-in-email"></p>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="cloud-signout-btn">Sign out</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MCP -->
+        <form id="mcp-form" class="settings-section" data-settings-panel="mcp" role="tabpanel" aria-labelledby="tab-mcp" novalidate hidden>
+          <div class="settings-section">
+            <h3 class="settings-section-title">MCP servers</h3>
+            <p class="field-hint">Paste a Claude Desktop style configuration object (server name → command, args, env). Save with “Save changes”.</p>
+            <div class="field">
+              <label class="field-label" for="mcp-json">Server configuration (JSON)</label>
+              <textarea class="textarea textarea-code" id="mcp-json" rows="10" spellcheck="false" placeholder='{ "filesystem": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."] } }'></textarea>
+              <p class="field-error" id="err-mcp-json" role="alert"></p>
+            </div>
+            <div class="field-actions">
+              <button type="button" class="btn btn-secondary" id="mcp-format-btn">Format JSON</button>
+              <button type="button" class="btn btn-secondary" id="mcp-start-all-btn">Start all</button>
+              <button type="button" class="btn btn-secondary" id="mcp-refresh-btn">Refresh status</button>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3 class="settings-section-title">Server status</h3>
+            <div class="server-list" id="mcp-servers-list"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer modal-footer-spread">
+        <button type="button" class="btn btn-ghost" id="settings-cancel-btn">Close</button>
+        <button type="button" class="btn btn-primary" id="settings-save-btn">Save changes</button>
       </div>
     </div>
   </div>
 
-  <script src="vendor/marked.umd.js"></script>
-  <script src="vendor/purify.min.js"></script>
-  <script src="app.js"></script>
+  <!-- ───────────── Audit modal ───────────── -->
+  <div class="modal-backdrop" id="audit-modal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="audit-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="audit-title">Audit log</h2>
+          <p class="modal-header-sub">Newest first. Local trail on this device; Cloud trail when signed in.</p>
+        </div>
+        <button type="button" class="icon-btn" id="audit-close-btn" aria-label="Close audit log">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="history-toolbar">
+          <label class="field-label" for="audit-source">Source</label>
+          <select class="select" id="audit-source">
+            <option value="local">Local device log</option>
+            <option value="cloud">Cloud audit log</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="audit-refresh-btn">Refresh</button>
+        </div>
+        <p class="history-meta-line" id="audit-meta"></p>
+        <div class="audit-list" id="audit-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="audit-done-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── Export modal ───────────── -->
+  <div class="modal-backdrop" id="export-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="export-title">Export conversation</h2>
+        <button type="button" class="icon-btn" id="export-close-btn" aria-label="Close export dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="t-body" id="export-summary"></p>
+        <div class="export-actions">
+          <button type="button" class="btn btn-secondary" id="export-copy-md-btn">Copy Markdown</button>
+          <button type="button" class="btn btn-secondary" id="export-download-md-btn">Download Markdown</button>
+          <button type="button" class="btn btn-secondary" id="export-copy-json-btn">Copy JSON</button>
+          <button type="button" class="btn btn-secondary" id="export-download-json-btn">Download JSON</button>
+        </div>
+        <p class="inline-result" id="export-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="export-done-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── Scheduled task modal ───────────── -->
+  <div class="modal-backdrop" id="task-modal" hidden>
+    <form class="modal modal-sm modal-form" id="task-form" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" novalidate>
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="task-modal-title">New scheduled task</h2>
+          <p class="modal-header-sub">Runs while the app is open. Cloud sign-in required.</p>
+        </div>
+        <button type="button" class="icon-btn" id="task-close-btn" aria-label="Close task dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="banner banner-warn" id="task-cloud-note" hidden>
+          <span>Sign in to Cloud in Settings before creating scheduled tasks.</span>
+        </div>
+        <div class="task-modal-grid">
+          <div class="field">
+            <label class="field-label" for="task-goal">Goal</label>
+            <textarea class="textarea" id="task-goal" rows="4" placeholder="What should the agent do?" required></textarea>
+            <p class="field-error" id="err-task-goal" role="alert"></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="task-interval">Interval (minutes)</label>
+            <input class="input" id="task-interval" type="number" min="1" max="10080" step="1" value="60" required>
+            <p class="field-error" id="err-task-interval" role="alert"></p>
+          </div>
+        </div>
+        <p class="field-error" id="task-form-error" role="alert"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="task-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="task-open-cloud-btn" hidden>Open Cloud settings</button>
+        <button type="submit" class="btn btn-primary" id="task-submit-btn">Create task</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ───────────── Dialog modal (confirm / prompt) ───────────── -->
+  <div class="modal-backdrop" id="dialog-modal" hidden>
+    <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+      <div class="modal-header">
+        <h2 class="modal-title" id="dialog-title">Confirm</h2>
+      </div>
+      <div class="modal-body">
+        <p class="dialog-message" id="dialog-message"></p>
+        <div class="field" id="dialog-input-wrap" hidden>
+          <label class="field-label" for="dialog-input" id="dialog-input-label">Value</label>
+          <input class="input" id="dialog-input" type="text" autocomplete="off">
+          <p class="field-error" id="dialog-error" role="alert"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="dialog-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="dialog-confirm-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── Command palette ───────────── -->
+  <div class="palette-backdrop" id="palette-backdrop" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-search">
+        <span aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+        </span>
+        <label class="sr-only" for="palette-input">Search commands</label>
+        <input class="palette-input" id="palette-input" type="text" placeholder="Type a command or search…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands"></div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>

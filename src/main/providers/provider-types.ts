@@ -1,4 +1,5 @@
-import type { AppConfig, ProviderInfo, FREE_PROVIDERS, FallbackConfig } from "../../shared/config.js";
+import type { AppConfig, ProviderInfo, FallbackConfig } from "../../shared/config.js";
+import { FREE_PROVIDERS } from "../../shared/config.js";
 import { getConfig, updateConfig } from "../config.js";
 import { withRetry, AppError, ErrorCode, DEFAULT_RETRY_OPTIONS, DEFAULT_FALLBACK_CONFIG } from "../../shared/errors.js";
 

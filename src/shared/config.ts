@@ -29,7 +29,6 @@ export interface AppConfig {
   systemPrompt: string;
   supabase: SupabaseConfig;
   mcpServers: Record<string, MCPEndpoint>;
-  plan?: "free" | "pro" | "team";
 }
 
 export interface ProviderInfo {
@@ -38,6 +37,9 @@ export interface ProviderInfo {
   format: "openai" | "anthropic" | "ollama";
   defaultModel: string;
   models: string[];
+  baseUrl: string;
+  authHeader: string;
+  authPrefix: string;
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
@@ -58,6 +60,9 @@ export const DEFAULT_CONFIG: AppConfig = {
 export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   nvidia: {
     id: "nvidia",
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "NVIDIA (free tier)",
     format: "openai",
     defaultModel: "meta/llama-3.1-8b-instruct",
@@ -73,6 +78,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   anthropic: {
     id: "anthropic",
+    baseUrl: "https://api.anthropic.com",
+    authHeader: "x-api-key",
+    authPrefix: "",
     label: "Anthropic",
     format: "anthropic",
     defaultModel: "claude-3-haiku-20240307",
@@ -80,6 +88,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   openai: {
     id: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "OpenAI",
     format: "openai",
     defaultModel: "gpt-4o-mini",
@@ -87,6 +98,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   openrouter: {
     id: "openrouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "OpenRouter (free models)",
     format: "openai",
     defaultModel: "meta-llama/llama-3.1-8b-instruct:free",
@@ -100,6 +114,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   groq: {
     id: "groq",
+    baseUrl: "https://api.groq.com/openai/v1",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "Groq (free tier)",
     format: "openai",
     defaultModel: "llama-3.1-8b-instant",
@@ -107,6 +124,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   together: {
     id: "together",
+    baseUrl: "https://api.together.xyz/v1",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "Together (free tier)",
     format: "openai",
     defaultModel: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
@@ -114,6 +134,9 @@ export const FREE_PROVIDERS: Record<string, ProviderInfo> = {
   },
   ollama: {
     id: "ollama",
+    baseUrl: "http://localhost:11434",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
     label: "Ollama (local, free)",
     format: "ollama",
     defaultModel: "llama3.1:8b",
@@ -132,7 +155,6 @@ export interface AppConfig {
   systemPrompt: string;
   supabase: SupabaseConfig;
   mcpServers: Record<string, MCPEndpoint>;
-  plan?: "free" | "pro" | "team";
   // Provider resilience settings
   fallback?: FallbackConfig;
   providerHealth?: Record<string, ProviderHealth>;
@@ -158,11 +180,11 @@ export const DEFAULT_FALLBACK_CONFIG: FallbackConfig = {
   maxRetriesPerProvider: 1,
 };
 
-export function deepMerge<T extends Record<string, unknown>>(target: T, source: Partial<T>): T {
-  const result = { ...target };
-  for (const key of Object.keys(source) as (keyof T)[]) {
-    const sourceValue = source[key];
-    const targetValue = target[key];
+export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
+  const result: Record<string, unknown> = { ...(target as Record<string, unknown>) };
+  for (const key of Object.keys(source)) {
+    const sourceValue = (source as Record<string, unknown>)[key];
+    const targetValue = result[key];
     if (
       sourceValue &&
       typeof sourceValue === "object" &&
@@ -171,10 +193,10 @@ export function deepMerge<T extends Record<string, unknown>>(target: T, source: 
       typeof targetValue === "object" &&
       !Array.isArray(targetValue)
     ) {
-      result[key] = deepMerge(targetValue, sourceValue);
+      result[key] = deepMerge(targetValue as object, sourceValue as object);
     } else if (sourceValue !== undefined) {
-      result[key] = sourceValue as T[keyof T];
+      result[key] = sourceValue;
     }
   }
-  return result;
+  return result as T;
 }

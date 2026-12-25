@@ -1,7 +1,17 @@
 import type { ProviderResponse } from "./provider-types.js";
-import { FREE_PROVIDERS } from "../../shared/config.js";
-import { getConfig } from "../config.js";
-import { classifyError, updateProviderHealth } from "./provider-types.js";
+import { classifyError } from "./provider-types.js";
+
+interface ChatMsg {
+  role?: string;
+  text?: string;
+  toolId?: string;
+  content?: string;
+}
+
+interface OllamaToolCall {
+  id?: string;
+  function?: { name?: string; arguments?: Record<string, unknown> | string };
+}
 
 export async function callOllama(
   messages: unknown[],
@@ -11,37 +21,55 @@ export async function callOllama(
   model: string,
   systemPrompt: string
 ): Promise<ProviderResponse> {
-  const ollamaMessages = messages.map((m) => {
-    if (m && typeof m === "object" && "role" in m && m.role === "tool") {
-      return { role: "tool", content: "content" in m ? m.content : "", tool_call_id: "toolId" in m ? m.toolId : "" };
+  const ollamaMessages = (messages as ChatMsg[]).map((m) => {
+    if (m && m.role === "tool") {
+      return { role: "tool", content: m.content || "", tool_call_id: m.toolId || "" };
     }
-    return { role: "role" in m ? m.role : "user", content: "text" in m ? m.text : "" };
+    return { role: m && m.role ? m.role : "user", content: m && m.text ? m.text : "" };
   });
-  const body = {
+  const body: Record<string, unknown> = {
     model,
     system: systemPrompt,
     messages: ollamaMessages,
     stream: false,
   };
   if (tools.length) {
-    (body as Record<string, unknown>).tools = tools.map((t) => ({
+    body.tools = (tools as Array<Record<string, unknown>>).map((t) => ({
       type: "function",
-      function: { name: "name" in t ? t.name : "", description: "description" in t ? t.description : "", parameters: "schema" in t ? t.schema : { type: "object" } },
+      function: {
+        name: typeof t.name === "string" ? t.name : "",
+        description: typeof t.description === "string" ? t.description : "",
+        parameters: t.schema || { type: "object" },
+      },
     }));
   }
-  const res = await fetch(baseUrl + "/api/chat", {
+  const res = await fetch(baseUrl.replace(/\/+$/, "") + "/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await res.json();
   if (!res.ok) {
     throw classifyError(res, "ollama");
   }
+  const data = (await res.json()) as { message?: { content?: string; tool_calls?: OllamaToolCall[] } };
   const msg = data.message || {};
   const toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> = [];
-  for (const tc of (msg.tool_calls || [])) {
-    toolCalls.push({ id: tc.id || "tc_" + Math.random().toString(36).slice(2), name: tc.function.name, args: tc.function.arguments || {} });
+  for (const tc of msg.tool_calls || []) {
+    let args: Record<string, unknown> = {};
+    if (typeof tc.function?.arguments === "string") {
+      try {
+        args = JSON.parse(tc.function.arguments);
+      } catch {
+        args = {};
+      }
+    } else if (tc.function?.arguments && typeof tc.function.arguments === "object") {
+      args = tc.function.arguments;
+    }
+    toolCalls.push({
+      id: tc.id || "tc_" + Math.random().toString(36).slice(2),
+      name: tc.function?.name || "",
+      args,
+    });
   }
   return { text: msg.content || "", toolCalls };
 }

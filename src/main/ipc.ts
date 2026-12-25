@@ -1,7 +1,7 @@
 import { ipcMain, dialog, shell } from "electron";
 import type { AppConfig, MCPTool, DDApi, DDApiEvent } from "../shared/types.js";
 import { getConfig, updateConfig, loadConfig, saveConfig, stepLimit, modeKey, AUDIT_PATH, CONFIG_DIR } from "./config.js";
-import { startServer, stopServer, listFlattenedTools, stopAllServers } from "./mcp.js";
+import { startServer, stopServer, listFlattenedTools, stopAllServers, getMCPClients } from "./mcp.js";
 import { runTask, resetTask, isBusy, getHistory, setHistory } from "./tasks.js";
 import {
   configured as cloudConfigured,
@@ -23,6 +23,7 @@ import {
   markTaskRun,
   auditAppend,
   auditList,
+  searchConversations,
   init as cloudInit,
 } from "./supabase.js";
 import { testProvider } from "./providers.js";
@@ -34,6 +35,9 @@ import {
   getEmbeddingProvider,
 } from "./documents.js";
 import { AppError, ErrorCode } from "../shared/errors.js";
+import { FREE_PROVIDERS } from "../shared/config.js";
+import * as fs from "fs";
+import * as path from "path";
 
 let win: Electron.BrowserWindow | null = null;
 let cloudInitialized = false;
@@ -49,16 +53,16 @@ export function send(type: string, payload: Record<string, unknown>): void {
 }
 
 export function audit(event: string, details?: Record<string, unknown>): void {
-  const line = JSON.stringify(Object.assign({ ts: new Date().toISOString(), event }, details || {}));
+  const payload = details || {};
+  const line = JSON.stringify(Object.assign({ ts: new Date().toISOString(), event }, payload));
   try {
-    const fs = require("fs");
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
     fs.appendFileSync(AUDIT_PATH, line + "\n", "utf8");
   } catch {
     // best effort
   }
   // Cloud dual-write (fire-and-forget; no-op when not signed in)
-  auditAppend(event, details).catch(() => {});
+  auditAppend(event, payload).catch(() => {});
   send("audit", { ts: line });
 }
 
@@ -124,7 +128,7 @@ export function registerIpc(): void {
     const config = getConfig();
     const status: Record<string, string> = {};
     for (const name of Object.keys(config.mcpServers || {})) {
-      status[name] = require("./mcp.js").getMCPClients().has(name) ? "running" : "stopped";
+      status[name] = getMCPClients().has(name) ? "running" : "stopped";
     }
     return status;
   });
@@ -142,13 +146,15 @@ export function registerIpc(): void {
   ipcMain.handle("dd:tools:list", () => listFlattenedTools());
 
   ipcMain.handle("dd:providers:catalog", () => {
-    const { FREE_PROVIDERS } = require("../shared/config.js");
     return Object.entries(FREE_PROVIDERS).map(([id, info]) => ({
       id,
       label: info.label,
       format: info.format,
       defaultModel: info.defaultModel,
-      models: info.models,
+      models: [...info.models],
+      baseUrl: info.baseUrl,
+      authHeader: info.authHeader,
+      authPrefix: info.authPrefix,
     }));
   });
 
@@ -204,7 +210,6 @@ export function registerIpc(): void {
 
   ipcMain.handle("dd:audit:read", (_e, limit: number) => {
     try {
-      const fs = require("fs");
       const raw = fs.readFileSync(AUDIT_PATH, "utf8");
       const lines = raw.trim().split("\n").filter(Boolean);
       return lines.slice(-(limit || 200));
@@ -218,12 +223,22 @@ export function registerIpc(): void {
     return { ok: true };
   });
 
+  ipcMain.handle("dd:open:external", async (_e, rawUrl: string) => {
+    try {
+      const url = new URL(String(rawUrl));
+      if (url.protocol !== "http:" && url.protocol !== "https:") return { ok: false };
+      await shell.openExternal(url.toString());
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  });
+
   // Image generation
-  ipcMain.handle("dd:image:generate", async (_e, payload: { provider: string; model: string; prompt: string; size?: string }) => {
+  ipcMain.handle("dd:image:generate", async (_e, payload: { provider: string; model: string; prompt: string; size?: string; baseUrl?: string }) => {
     return cloudGuard(async () => {
       const config = getConfig();
       const pId = payload.provider || config.provider || "nvidia";
-      const { FREE_PROVIDERS } = require("../shared/config.js");
       const info = FREE_PROVIDERS[pId];
       if (!info) return { ok: false, error: "Unknown provider: " + pId };
       const p = config.providers[pId] || {};
@@ -246,7 +261,7 @@ export function registerIpc(): void {
       const body = { model, prompt, n: 1, size };
 
       const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
-      const data = await res.json();
+      const data = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
       if (!res.ok) {
         throw new Error(pId + " image generation error " + res.status + ": " + JSON.stringify(data));
       }
@@ -262,6 +277,36 @@ export function registerIpc(): void {
       }
       return { images };
     });
+  });
+
+  // Open native file picker for document upload (returns a real filesystem path)
+  ipcMain.handle("dd:doc:pick", async () => {
+    if (!win) return null;
+    const res = await dialog.showOpenDialog(win, {
+      title: "Choose a document to index",
+      properties: ["openFile"],
+      filters: [
+        { name: "Documents", extensions: ["pdf", "docx", "csv", "md", "markdown", "txt", "json"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    if (res.canceled || !res.filePaths[0]) return null;
+    const filePath = res.filePaths[0];
+    const ext = path.extname(filePath).slice(1).toLowerCase();
+    const mimeByExt: Record<string, string> = {
+      pdf: "application/pdf",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      csv: "text/csv",
+      md: "text/markdown",
+      markdown: "text/markdown",
+      txt: "text/plain",
+      json: "application/json",
+    };
+    return {
+      filePath,
+      name: path.basename(filePath),
+      mimeType: mimeByExt[ext] || "application/octet-stream",
+    };
   });
 
   // Document upload

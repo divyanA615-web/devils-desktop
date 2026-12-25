@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { AppConfig, MCPTool } from "../shared/config.js";
+import type { AppConfig } from "../shared/config.js";
+import type { MCPTool } from "../shared/types.js";
 import { getConfig } from "./config.js";
 import { audit, send } from "./ipc.js";
 import { AppError, ErrorCode } from "../shared/errors.js";
@@ -102,7 +103,7 @@ export async function listFlattenedTools(): Promise<MCPTool[]> {
   return out;
 }
 
-export async function runTool(entry: MCPTool, timeoutMs: number = 30000): Promise<string> {
+export async function runTool(entry: Pick<MCPTool, "exposedName" | "args">, timeoutMs: number = 30000): Promise<string> {
   const idx = entry.exposedName.indexOf("__");
   const serverName = entry.exposedName.slice(0, idx);
   const methodName = entry.exposedName.slice(idx + 2);
